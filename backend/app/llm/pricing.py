@@ -1,15 +1,13 @@
-"""Prices in USD per 1M tokens (input, output). Cached from the Anthropic price list 2026-10-06.
+"""Prices in USD per 1M tokens (input, output), from console.groq.com/docs/models (2026-11-28).
 
-Cache reads/writes and long-prompt tiers are not modelled yet; costs may be slightly
-off for those cases.
+Cached-input discounts are not modelled yet, so costs may be slightly overstated.
 """
 
 from decimal import Decimal
 
 PRICES_PER_MILLION: dict[str, tuple[Decimal, Decimal]] = {
-    "claude-opus-5-5": (Decimal("4.00"), Decimal("20.00")),
-    "claude-sonnet-5-5": (Decimal("2.00"), Decimal("10.00")),
-    "claude-haiku-5-5": (Decimal("0.10"), Decimal("0.50")),
+    "openai/gpt-oss-120b": (Decimal("0.15"), Decimal("0.60")),
+    "openai/gpt-oss-20b": (Decimal("0.075"), Decimal("0.30")),
 }
 
 

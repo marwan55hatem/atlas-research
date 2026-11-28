@@ -1,11 +1,11 @@
-from app.llm.anthropic_client import AnthropicLLMClient
 from app.llm.base import LLMClient, LLMResult, LLMUsage, StructuredResult
 from app.llm.errors import LLMError, LLMNotSupportedError, LLMOutputError, LLMRefusalError
 from app.llm.fake import FakeLLMClient
+from app.llm.groq_client import GroqLLMClient
 
 __all__ = [
-    "AnthropicLLMClient",
     "FakeLLMClient",
+    "GroqLLMClient",
     "LLMClient",
     "LLMError",
     "LLMNotSupportedError",

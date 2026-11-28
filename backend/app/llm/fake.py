@@ -36,13 +36,13 @@ class FakeLLMClient:
         self._usage = usage
         self.calls: list[FakeCall] = []
 
-    async def generate(self, *, system: str, prompt: str, max_tokens: int = 16000) -> LLMResult:
+    async def generate(self, *, system: str, prompt: str, max_tokens: int = 4096) -> LLMResult:
         self.calls.append(FakeCall(system, prompt))
         assert self._texts, "FakeLLMClient has no scripted text left for generate()"
         return LLMResult(text=self._texts.pop(0), usage=self._usage)
 
     async def generate_structured[T: BaseModel](
-        self, *, system: str, prompt: str, schema: type[T], max_tokens: int = 16000
+        self, *, system: str, prompt: str, schema: type[T], max_tokens: int = 4096
     ) -> StructuredResult[T]:
         self.calls.append(FakeCall(system, prompt, schema))
         assert self._structured, "FakeLLMClient has no scripted structured reply left"

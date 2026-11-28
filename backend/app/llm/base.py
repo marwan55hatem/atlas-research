@@ -35,10 +35,10 @@ class StructuredResult[T: BaseModel]:
 class LLMClient(Protocol):
     """One model, one provider. Use one client per model tier."""
 
-    async def generate(self, *, system: str, prompt: str, max_tokens: int = 16000) -> LLMResult: ...
+    async def generate(self, *, system: str, prompt: str, max_tokens: int = 4096) -> LLMResult: ...
 
     async def generate_structured[T: BaseModel](
-        self, *, system: str, prompt: str, schema: type[T], max_tokens: int = 16000
+        self, *, system: str, prompt: str, schema: type[T], max_tokens: int = 4096
     ) -> StructuredResult[T]:
         """Return output validated by `schema` (rule 1). Raises LLMOutputError if invalid."""
         ...

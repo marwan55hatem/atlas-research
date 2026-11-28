@@ -13,7 +13,8 @@ truth. If you want to deviate from it, stop and ask me first.
 - Backend: Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2 + Alembic,
   Arq (Redis job queue), LangGraph (added after the flow is stable)
 - Data: PostgreSQL, Qdrant (vectors), Redis (queue and cache)
-- Models: Anthropic SDK first; a second provider for the Critic later
+- Models: Groq first (openai/gpt-oss-120b, strict JSON schema); a second
+  provider for the Critic later. (Changed from Anthropic on 2026-11-28.)
 - Frontend: React + TypeScript + Vite, Tailwind, TanStack Query
 - Tooling: uv, pytest, ruff, mypy, Docker Compose
 
