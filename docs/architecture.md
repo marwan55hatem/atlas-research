@@ -243,7 +243,7 @@ Each row names the tool, what it is in plain words, the exact job it does in thi
 | Tool | What it is | Why we use it here | Alternative |
 | --- | --- | --- | --- |
 | LangGraph | Library that models an agent workflow as a graph of steps with shared state | Gives the loop Planner, Researchers, Writer, Critic with branching, retries, checkpoints, and a built-in pause for the plan-approval step | A hand-written state machine; building this yourself first is an excellent learning exercise |
-| Anthropic SDK | Official client for Claude models | Primary model provider; supports structured tool use and long context | OpenAI SDK |
+| Groq SDK | Official client for Groq, which serves open models such as `openai/gpt-oss-120b` | Primary model provider; strict JSON-schema structured outputs, low cost ($0.15 / $0.60 per 1M tokens) | OpenAI SDK, Anthropic SDK |
 | OpenAI SDK | Official client for OpenAI models | Second provider so the Critic can run on a different model than the Writer | Google Gemini SDK |
 | LiteLLM (optional) | One interface that talks to many LLM providers | Lets you swap models by changing a config string; also tracks cost per call | A thin LLMClient interface you write yourself |
 | Ollama or vLLM (optional) | Tools to run open models locally or on your own server | Cheap development runs and an offline mode; vLLM is for serving a model at higher throughput | llama.cpp |
@@ -549,8 +549,8 @@ These are the places where the project is most likely to stall, with the plan fo
 ### Decisions to make early
 
 - **LangGraph or a custom loop.** Recommended: write the first working version as plain Python functions that take and return typed state. Wrap them in LangGraph once the flow is stable, so you learn the mechanics first and still get checkpointing and pause-and-resume.
-- **Search provider.** Pick one (Tavily or Brave) behind a `SearchTool` interface so switching later is a one-file change.
-- **Primary model providers.** One provider for Planner, Researcher and Writer, a different one for the Critic.
+- **Search provider.** Pick one (Tavily or Brave) behind a `SearchTool` interface so switching later is a one-file change. *Decided: Tavily.*
+- **Primary model providers.** One provider for Planner, Researcher and Writer, a different one for the Critic. *Decided (2026-11-28): Groq with `openai/gpt-oss-120b` as the primary provider, chosen because it is the strongest production Groq model with strict JSON-schema output. The Critic's second provider is still open.*
 
 ## 13. Roadmap and project structure
 
