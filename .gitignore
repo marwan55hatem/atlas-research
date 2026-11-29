@@ -17,3 +17,6 @@ dist/
 .data/
 *.log
 .DS_Store
+
+# Local preview settings
+.claude/launch.json

@@ -25,6 +25,7 @@ truth. If you want to deviate from it, stop and ask me first.
 - Run worker: cd backend && uv run arq app.worker.WorkerSettings
 - Run tests: cd backend && uv run pytest
 - Lint and types: cd backend && uv run ruff check . && uv run mypy .
+- Frontend: cd frontend && npm install; npm run dev; npm test; npm run build
 (Update this list whenever a command changes.)
 
 ## Rules that must always hold
@@ -60,7 +61,8 @@ truth. If you want to deviate from it, stop and ask me first.
 - Then I run git add ., then git status and read the list. If any of
   these appear, I stop and ask before committing: .env, .venv,
   __pycache__, any file that looks like a key or secret, or any file
-  outside backend/, docs/ and the project root files.
+  outside backend/, frontend/, docs/ and the project root files.
+  node_modules and dist are never committed.
 - If the list is clean, I commit with the suggested message and run
   git push, then show the output.
 - I never run destructive commands (delete, reset --hard, force push,
