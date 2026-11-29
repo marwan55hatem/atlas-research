@@ -29,14 +29,14 @@ const open = (path: string) => {
 }
 const slow = { timeout: 5000 }
 
-it('lists the three designs', async () => {
+it('lists the six designs', async () => {
   open('/designs')
-  for (const name of ['Constellation', 'Marginalia', 'Assembly line']) {
+  for (const name of ['Constellation', 'Marginalia', 'Assembly line', 'Transit map', 'Strata', 'Live canvas']) {
     expect(await screen.findByRole('link', { name: `Open ${name}` }, slow)).toBeInTheDocument()
   }
 })
 
-describe.each(['a', 'b', 'c'])('design %s', (d) => {
+describe.each(['a', 'b', 'c', 'd', 'e', 'f'])('design %s', (d) => {
   const base = `/designs/${d}`
 
   it('validates and starts a new run, then approves the edited plan', async () => {

@@ -53,7 +53,7 @@ export function Shell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <Link to="/designs" className="px-2.5 py-1 font-medium text-accent underline-offset-4 hover:underline md:mt-auto">
-          See 3 new designs
+          See the 6 new designs
         </Link>
         <div className="ms-auto flex items-center gap-2.5 px-2.5 text-ink-2 md:ms-0">
           <Moon aria-hidden className="size-[18px]" />
