@@ -1,123 +1,46 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { api } from '../api/client'
-import type { SubQuestion } from '../api/types'
-import { PageHeader } from '../components/Shell'
-import { Button, buttonClass, Loading, Panel, StatusPill } from '../components/ui'
-
-const MAX_QUESTIONS = 7 // the Planner schema caps the plan at 7
+import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
+import { AnimatePresence, Reorder } from 'motion/react'
+import { Link, useParams } from 'react-router-dom'
+import { PAPER, Wait, WHO } from '../components/common'
+import { STATUS_LABEL, usePlanEditor } from '../shared'
 
 export function PlanReview() {
   const { runId = '' } = useParams()
-  const navigate = useNavigate()
-  const run = useQuery({ queryKey: ['run', runId], queryFn: () => api.getRun(runId) })
-  const plan = useQuery({ queryKey: ['plan', runId], queryFn: () => api.getPlan(runId) })
-  const [items, setItems] = useState<SubQuestion[]>([])
-
-  useEffect(() => {
-    if (plan.data) setItems(plan.data.sub_questions)
-  }, [plan.data])
-
-  const approve = useMutation({
-    mutationFn: () => api.approvePlan(runId, { sub_questions: items }),
-    onSuccess: () => navigate(`/runs/${runId}/live`),
-  })
-
-  if (!run.data || !plan.data) return <Loading error={run.error ?? plan.error} />
-
-  const update = (id: string, text: string) => setItems(items.map((q) => (q.id === id ? { ...q, text } : q)))
-  const move = (from: number, to: number) => {
-    const next = [...items]
-    next.splice(to, 0, ...next.splice(from, 1))
-    setItems(next)
-  }
-  const add = () =>
-    setItems([...items, { id: `new-${Date.now()}`, text: '', rationale: 'Added by you. Search queries are written when research starts.', queries: [] }])
-  const waiting = run.data.status === 'awaiting_approval'
-  const ready = items.length > 0 && items.every((q) => q.text.trim())
-  const icon = 'rounded-md p-1.5 text-ink-3 hover:bg-subtle hover:text-ink disabled:opacity-30'
-
+  const p = usePlanEditor(runId)
+  if (!p.run) return <Wait error={p.error} />
   return (
-    <div className="mx-auto max-w-[1120px] space-y-6 p-4 md:p-8">
-      <PageHeader title={run.data.question} note="Edit, remove, reorder or add sub-questions, then approve to start research.">
-        <StatusPill status={run.data.status} />
-      </PageHeader>
-
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_300px]">
-        <div>
-          <ol className="space-y-2.5">
-            {items.map((q, i) => (
-              <li key={q.id} className="flex gap-3 rounded-[10px] border border-line bg-surface p-4">
-                <span className="mt-1 grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-medium text-accent">{i + 1}</span>
-                <div className="min-w-0 flex-1">
-                  <textarea
-                    aria-label={`Sub-question ${i + 1}`}
-                    value={q.text}
-                    onChange={(e) => update(q.id, e.target.value)}
-                    rows={1}
-                    dir="auto"
-                    placeholder="Write a sub-question"
-                    className="field-sizing-content w-full resize-none rounded-md border border-transparent bg-transparent px-1 py-0.5 font-medium hover:border-line focus:border-line-strong"
-                  />
-                  <p className="px-1 text-xs text-ink-2">{q.rationale}</p>
-                  <ul className="mt-2 flex flex-wrap gap-1.5 px-1">
-                    {q.queries.map((query) => (
-                      <li key={query} className="rounded-md bg-subtle px-2 py-0.5 text-xs text-ink-2">
-                        {query}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="flex flex-col sm:flex-row sm:items-start">
-                  <button type="button" className={icon} aria-label={`Move sub-question ${i + 1} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>
-                    <ArrowUp className="size-4" />
-                  </button>
-                  <button type="button" className={icon} aria-label={`Move sub-question ${i + 1} down`} disabled={i === items.length - 1} onClick={() => move(i, i + 1)}>
-                    <ArrowDown className="size-4" />
-                  </button>
-                  <button type="button" className={icon} aria-label={`Remove sub-question ${i + 1}`} onClick={() => setItems(items.filter((x) => x.id !== q.id))}>
-                    <Trash2 className="size-4" />
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <Button variant="ghost" className="mt-3" onClick={add} disabled={items.length >= MAX_QUESTIONS}>
-            <Plus className="size-4" /> Add sub-question
-          </Button>
-        </div>
-
-        <Panel>
-          <h2 className="font-semibold">Before you approve</h2>
-          <dl className="mt-3 space-y-2">
-            {[
-              ['Sub-questions', `${items.length} of ${MAX_QUESTIONS}`],
-              ['Projected spend', '$0.70 to $1.10'],
-              ['Budget cap', `$${run.data.budget_usd.toFixed(2)}`],
-            ].map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-3">
-                <dt className="text-ink-2">{k}</dt>
-                <dd className="font-medium tabular-nums">{v}</dd>
+    <div className="cv-wrap max-w-[820px]!">
+      <span className={`cv-tag ${p.run.status}`}>{STATUS_LABEL[p.run.status]}</span>
+      <h1 className="cv-title mt-3">{p.run.question}</h1>
+      <p className="cv-soft mt-1 mb-6">The Planner stuck these on the board. Drag to reorder, rewrite them, or peel one off.</p>
+      <Reorder.Group axis="y" values={p.items} onReorder={p.setItems} as="ol" className="cv-plan">
+        <AnimatePresence>
+          {p.items.map((q, i) => (
+            <Reorder.Item key={q.id} value={q} className="cv-note" style={{ background: PAPER[i % PAPER.length] }} initial={{ opacity: 0, scale: 0.8, rotate: -4 }} animate={{ opacity: 1, scale: 1, rotate: i % 2 ? 0.6 : -0.6 }} exit={{ opacity: 0, rotate: 12, y: 40 }} whileDrag={{ scale: 1.04, rotate: 2, boxShadow: '0 24px 40px -18px rgb(0 0 0 / .45)' }}>
+              <div className="min-w-0 flex-1">
+                <textarea aria-label={`Sub-question ${i + 1}`} rows={1} dir="auto" value={q.text} placeholder="Write a sub-question" onChange={(e) => p.update(q.id, e.target.value)} onPointerDown={(e) => e.stopPropagation()} />
+                <p className="px-0.5">{q.rationale}</p>
+                <p className="mt-2 flex items-center gap-2">
+                  <span className="cv-avatar !size-5 !text-[10px]" style={{ background: WHO.researchers[i % 5] }} aria-hidden>R</span>
+                  Researcher {i + 1} will take this one
+                </p>
               </div>
-            ))}
-          </dl>
-          <p className="mt-3 text-xs text-ink-3">Nothing has been spent on search yet.</p>
-          {waiting ? (
-            <Button variant="primary" className="mt-4 w-full" disabled={!ready || approve.isPending} onClick={() => approve.mutate()}>
-              Approve and start research
-            </Button>
-          ) : (
-            <>
-              <p className="mt-3 text-ink-2">This plan is no longer waiting for approval, so changes here are not saved.</p>
-              <Link to={`/runs/${runId}/live`} className={`${buttonClass('secondary')} mt-3 w-full`}>
-                Open the run
-              </Link>
-            </>
-          )}
-          {waiting && !ready && <p className="mt-2 text-xs text-unsupported">Every sub-question needs text, and the plan needs at least one.</p>}
-        </Panel>
+              <div className="flex flex-col sm:flex-row sm:items-start">
+                <button type="button" className="cv-icon" disabled={i === 0} onClick={() => p.move(i, i - 1)} aria-label={`Move sub-question ${i + 1} up`}><ArrowUp size={16} /></button>
+                <button type="button" className="cv-icon" disabled={i === p.items.length - 1} onClick={() => p.move(i, i + 1)} aria-label={`Move sub-question ${i + 1} down`}><ArrowDown size={16} /></button>
+                <button type="button" className="cv-icon" onClick={() => p.remove(q.id)} aria-label={`Remove sub-question ${i + 1}`}><Trash2 size={16} /></button>
+              </div>
+            </Reorder.Item>
+          ))}
+        </AnimatePresence>
+      </Reorder.Group>
+      <div className="mt-3 flex flex-wrap justify-between gap-3">
+        <button type="button" className="cv-btn" onClick={p.add} disabled={p.full}>Add sub-question</button>
+        {p.waiting ? (
+          <button type="button" className="cv-btn primary" onClick={p.approve} disabled={!p.ready || p.approving}>Approve and start research</button>
+        ) : (
+          <Link className="cv-btn" to={`/runs/${runId}/live`}>Open the run</Link>
+        )}
       </div>
     </div>
   )

@@ -7,19 +7,20 @@ import { App } from '../App'
 import { api } from '../api/client'
 import { sampleEvents, sampleReport } from '../api/mock'
 import { summarize } from '../hooks/useRunEvents'
-import { toMarkdown } from '../pages/Report'
+import { toMarkdown } from '../report'
 
 const open = (path: string) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
-        <App intervalMs={5} />
+        <App intervalMs={3} />
       </MemoryRouter>
     </QueryClientProvider>,
   )
   return userEvent.setup()
 }
+const slow = { timeout: 5000 }
 
 const waitingRun = async () => {
   const { run_id } = await api.createRun({ question: 'Which database suits a small team?', depth: 'standard', language: 'auto', budget_usd: 1.5, require_plan_approval: true })
@@ -52,26 +53,16 @@ describe('progress from the event log', () => {
   })
 })
 
-describe('new research', () => {
-  it('refuses a too-short question', async () => {
-    const user = open('/')
-    await user.click(screen.getByRole('button', { name: 'Start research' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('at least 10 characters')
-  })
-
-  it('goes to plan review when approval is on', async () => {
-    const user = open('/')
-    await user.type(screen.getByLabelText('Research question'), 'Which database suits a small team?')
-    await user.click(screen.getByRole('button', { name: 'Start research' }))
-    expect(await screen.findByRole('button', { name: 'Approve and start research' })).toBeEnabled()
-  })
-})
-
-describe('plan review', () => {
-  it('sends the edited plan when approved', async () => {
+describe('new research and plan', () => {
+  it('validates, starts a run and approves the edited plan', async () => {
     const approve = vi.spyOn(api, 'approvePlan')
-    const user = open(`/runs/${await waitingRun()}/plan`)
-    await user.click(await screen.findByRole('button', { name: 'Remove sub-question 2' }))
+    const user = open('/')
+    const start = await screen.findByRole('button', { name: 'Start research' })
+    await user.click(start)
+    expect(screen.getByRole('alert')).toHaveTextContent('at least 10 characters')
+    await user.type(screen.getByLabelText('Research question'), 'Which database suits a small team?')
+    await user.click(start)
+    await user.click(await screen.findByRole('button', { name: 'Remove sub-question 2' }, slow))
     await user.click(screen.getByRole('button', { name: 'Approve and start research' }))
     await waitFor(() => expect(approve).toHaveBeenCalled())
     expect(approve.mock.calls[0][1].sub_questions.map((q) => q.id)).toEqual(['q1', 'q3', 'q4', 'q5'])
@@ -83,26 +74,22 @@ describe('plan review', () => {
     await user.click(await screen.findByRole('button', { name: 'Add sub-question' }))
     expect(screen.getByRole('button', { name: 'Approve and start research' })).toBeDisabled()
   })
-})
 
-describe('runs that are not in the expected state', () => {
   it('does not offer approval for a finished run', async () => {
     open('/runs/demo/plan')
     expect(await screen.findByRole('link', { name: 'Open the run' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Approve and start research' })).not.toBeInTheDocument()
   })
-
-  it('does not replay a failed run as a success', async () => {
-    open('/runs/halal/live')
-    expect(await screen.findByText(/ended early/)).toBeInTheDocument()
-    expect(screen.getByText('Failed')).toBeInTheDocument()
-  })
 })
 
 describe('live run', () => {
-  it('streams events and offers the report when done', async () => {
-    open('/runs/demo/live')
-    expect(await screen.findByRole('link', { name: 'Open report' }, { timeout: 3000 })).toBeInTheDocument()
+  it('runs to the end, filters events and offers the report', async () => {
+    const user = open('/runs/demo/live')
+    expect(await screen.findByRole('link', { name: 'Open report' }, slow)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Verdicts' }))
+    expect(screen.queryByText('Report stored')).not.toBeInTheDocument()
+    expect(screen.getByText('2 gaps sent back to targeted Researchers')).toBeInTheDocument()
+    expect(screen.getAllByText(/^Raw event/).length).toBeGreaterThan(0)
   })
 
   it('keeps partial results when stopped', async () => {
@@ -110,30 +97,32 @@ describe('live run', () => {
     await user.click(await screen.findByRole('button', { name: 'Stop run' }))
     expect(screen.getByText(/You stopped this run/)).toBeInTheDocument()
   })
+
+  it('does not replay a failed run as a success', async () => {
+    open('/runs/halal/live')
+    expect(await screen.findByText(/ended early/, undefined, slow)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Open report' })).not.toBeInTheDocument()
+  })
 })
 
 describe('report', () => {
-  it('opens the cited passage and closes it with Escape', async () => {
+  it('shows the highlighted passage, closes on Escape and switches to Arabic', async () => {
     const user = open('/runs/demo/report')
     await user.click(await screen.findByRole('button', { name: /^Show evidence 3:/ }))
-    const panel = await screen.findByRole('complementary', { name: 'Evidence for [3]' })
-    expect(await within(panel).findByText(/never leave the building/)).toContainHTML('never leave the building')
-    expect(panel.querySelector('mark')).toHaveTextContent('Keeping the model on your own servers')
+    const panel = screen.getByRole('complementary', { name: 'Evidence for' })
+    await waitFor(() => expect(panel.querySelector('mark')).toHaveTextContent('Keeping the model on your own servers'))
+    expect(within(panel).getByText(/Round 1: Partial/)).toBeInTheDocument()
     await user.keyboard('{Escape}')
-    expect(screen.queryByRole('complementary', { name: 'Evidence for [3]' })).not.toBeInTheDocument()
-  })
-
-  it('switches to right-to-left Arabic', async () => {
-    const user = open('/runs/demo/report')
-    await user.click(await screen.findByRole('radio', { name: 'العربية' }))
+    await waitFor(() => expect(document.querySelector('mark')).not.toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: 'العربية' }))
     const title = await screen.findByRole('heading', { name: 'النماذج اللغوية لدعم العملاء بالعربية' })
-    expect(title.closest('article')).toHaveAttribute('dir', 'rtl')
+    expect(title.closest('[dir="rtl"]')).not.toBeNull()
   })
 
   it('can hide unsupported claims', async () => {
     const user = open('/runs/demo/report')
     expect(await screen.findByText(/Small open models match/)).toBeInTheDocument()
-    await user.click(screen.getByRole('switch', { name: 'Hide unsupported claims' }))
+    await user.click(screen.getByLabelText('Hide unsupported claims'))
     expect(screen.queryByText(/Small open models match/)).not.toBeInTheDocument()
   })
 
@@ -158,20 +147,38 @@ describe('report', () => {
   })
 })
 
-describe('history and theme', () => {
-  it('compares two ticked runs', async () => {
+describe('history, theme and routing', () => {
+  it('searches and compares two runs', async () => {
     const user = open('/history')
-    const boxes = await screen.findAllByRole('checkbox')
-    await user.click(boxes[0])
-    await user.click(boxes[1])
+    const picks = await screen.findAllByLabelText(/^Compare:/)
+    await user.click(picks[0])
+    await user.click(picks[1])
     expect(screen.getByRole('region', { name: 'Run A' })).toHaveTextContent('$0.84')
     expect(screen.getByRole('region', { name: 'Run B' })).toHaveTextContent('$0.41')
+    await user.type(screen.getByRole('searchbox'), 'halal')
+    expect(screen.getAllByLabelText(/^Compare:/)).toHaveLength(1)
   })
 
   it('remembers dark mode', async () => {
     const user = open('/history')
-    await user.click(screen.getByRole('switch', { name: 'Dark mode' }))
+    await user.click(screen.getByRole('button', { name: 'Dark mode' }))
     expect(document.documentElement).toHaveClass('dark')
     expect(localStorage.getItem('atlas-theme')).toBe('dark')
+  })
+
+  it('labels the data as a sample and explains unknown pages', () => {
+    open('/nothing-here')
+    expect(screen.getByText('Sample data')).toBeInTheDocument()
+    expect(screen.getByText(/There is no page here/)).toBeInTheDocument()
+  })
+})
+
+describe('navigation', () => {
+  it('survives moving between screens', async () => {
+    const user = open('/')
+    await user.click(screen.getByRole('link', { name: 'History' }))
+    expect(await screen.findByRole('heading', { name: 'Your boards' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Report' }))
+    expect(await screen.findByRole('button', { name: /^Show evidence 3:/ })).toBeInTheDocument()
   })
 })

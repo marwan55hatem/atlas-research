@@ -1,11 +1,10 @@
-// Behaviour shared by the three design concepts. The concepts only differ in how
-// these values are drawn, so whichever one wins keeps the same logic and tests.
+// Screen behaviour (forms, streaming, selection), kept apart from how it is drawn.
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api } from '../api/client'
-import type { Depth, Language, Run, RunEvent, RunStatus, SubQuestion } from '../api/types'
-import { summarize, useRunEvents } from '../hooks/useRunEvents'
+import { api } from './api/client'
+import type { Depth, Language, Run, RunEvent, RunStatus, SubQuestion } from './api/types'
+import { summarize, useRunEvents } from './hooks/useRunEvents'
 
 export const STATUS_LABEL: Record<RunStatus, string> = {
   queued: 'Queued',
@@ -29,7 +28,7 @@ export const EXAMPLE = 'Which type of language model should a small business use
 export const money = (n: number) => `$${n.toFixed(2)}`
 export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`
 
-export function useNewRun(base: string) {
+export function useNewRun() {
   const navigate = useNavigate()
   const [question, setQuestionValue] = useState('')
   const [depth, setDepth] = useState<Depth>('standard')
@@ -39,7 +38,7 @@ export function useNewRun(base: string) {
   const [error, setError] = useState('')
   const create = useMutation({
     mutationFn: api.createRun,
-    onSuccess: ({ run_id }) => navigate(`${base}/runs/${run_id}/${approve ? 'plan' : 'live'}`),
+    onSuccess: ({ run_id }) => navigate(`/runs/${run_id}/${approve ? 'plan' : 'live'}`),
   })
   const setQuestion = (value: string) => {
     setQuestionValue(value)
@@ -56,7 +55,7 @@ export function useNewRun(base: string) {
   return { question, setQuestion, depth, setDepth, language, setLanguage, budget, setBudget, approve, setApprove, error, submit, pending: create.isPending }
 }
 
-export function usePlanEditor(runId: string, base: string) {
+export function usePlanEditor(runId: string) {
   const navigate = useNavigate()
   const run = useQuery({ queryKey: ['run', runId], queryFn: () => api.getRun(runId) })
   const plan = useQuery({ queryKey: ['plan', runId], queryFn: () => api.getPlan(runId) })
@@ -66,7 +65,7 @@ export function usePlanEditor(runId: string, base: string) {
   }, [plan.data])
   const approve = useMutation({
     mutationFn: () => api.approvePlan(runId, { sub_questions: items }),
-    onSuccess: () => navigate(`${base}/runs/${runId}/live`),
+    onSuccess: () => navigate(`/runs/${runId}/live`),
   })
   const waiting = run.data?.status === 'awaiting_approval'
   return {
@@ -165,9 +164,9 @@ export function useHistory() {
   }
 }
 
-export const runPage = (base: string, run: Run) => {
+export const runPage = (run: Run) => {
   const page: Partial<Record<RunStatus, string>> = { completed: 'report', budget_exhausted: 'report', awaiting_approval: 'plan' }
-  return `${base}/runs/${run.id}/${page[run.status] ?? 'live'}`
+  return `/runs/${run.id}/${page[run.status] ?? 'live'}`
 }
 
 export const METRICS: [string, (r: Run) => string][] = [

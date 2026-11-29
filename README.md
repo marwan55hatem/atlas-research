@@ -20,13 +20,12 @@ The web interface lives in `frontend/` (React, TypeScript, Vite, Tailwind).
 2. Run: `npm run dev`, then open the address it prints.
 3. Test: `npm test`. Type check and build: `npm run build`.
 
+The design is a live canvas: a shared whiteboard where named agent cursors
+drop evidence notes, draft claims and stamp them. Screens are in
+`src/pages/`, their behaviour in `src/shared.ts`.
+
 It currently runs on **sample data**: the backend has no run endpoints yet.
 All data goes through `frontend/src/api/client.ts`, one function per endpoint
 in section 7 of the architecture doc, so connecting the backend means
-changing that file. Components are hand-written on Radix primitives rather
-than generated with the shadcn/ui CLI.
-
-### Design concepts
-Six alternative designs live in `frontend/src/designs/` and run at
-`/designs`: Constellation, Marginalia, Assembly line, Transit map, Strata and Live canvas. Once one is chosen it
-replaces the current screens and the others are removed.
+changing that file. It does not use shadcn/ui or React Flow, which the
+architecture doc suggests; the canvas is drawn by hand with `motion`.
