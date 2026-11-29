@@ -1,6 +1,6 @@
 import { Activity, FileText, Globe, History, Moon, Plus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { DEMO_RUN_ID } from '../api/client'
 import { cx, Toggle } from './ui'
 
@@ -52,7 +52,10 @@ export function Shell({ children }: { children: ReactNode }) {
             </NavLink>
           ))}
         </nav>
-        <div className="ms-auto flex items-center gap-2.5 px-2.5 text-ink-2 md:ms-0 md:mt-auto">
+        <Link to="/designs" className="px-2.5 py-1 font-medium text-accent underline-offset-4 hover:underline md:mt-auto">
+          See 3 new designs
+        </Link>
+        <div className="ms-auto flex items-center gap-2.5 px-2.5 text-ink-2 md:ms-0">
           <Moon aria-hidden className="size-[18px]" />
           <span className="flex-1 font-medium">Dark mode</span>
           <Toggle checked={dark} onChange={setDark} label="Dark mode" />

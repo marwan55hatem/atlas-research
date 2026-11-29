@@ -7,6 +7,7 @@ import { NewRun } from './pages/NewRun'
 import { PlanReview } from './pages/PlanReview'
 import { Report } from './pages/Report'
 
+const Designs = lazy(() => import('./designs/Designs'))
 const LiveRun = lazy(() => import('./pages/LiveRun').then((m) => ({ default: m.LiveRun })))
 
 function NotFound() {
@@ -21,7 +22,7 @@ function NotFound() {
   )
 }
 
-export function App({ intervalMs }: { intervalMs?: number }) {
+function CurrentDesign({ intervalMs }: { intervalMs?: number }) {
   return (
     <Shell>
       <Suspense fallback={<Loading />}>
@@ -35,5 +36,16 @@ export function App({ intervalMs }: { intervalMs?: number }) {
         </Routes>
       </Suspense>
     </Shell>
+  )
+}
+
+export function App({ intervalMs }: { intervalMs?: number }) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Routes>
+        <Route path="/designs/*" element={<Designs intervalMs={intervalMs} />} />
+        <Route path="*" element={<CurrentDesign intervalMs={intervalMs} />} />
+      </Routes>
+    </Suspense>
   )
 }

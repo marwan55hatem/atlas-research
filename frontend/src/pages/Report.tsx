@@ -6,7 +6,7 @@ import { api } from '../api/client'
 import type { Language, Report as ReportData, Source } from '../api/types'
 import { Button, cx, Loading, Panel, Segmented, Toggle, VerdictBadge, VERDICT_LABEL } from '../components/ui'
 
-const TEXT = {
+export const TEXT = {
   en: { risks: 'Risks and open questions', sources: 'Sources', hide: 'Hide unsupported claims', evidence: 'Evidence for', claim: 'Claim', verdicts: 'Critic verdicts', round: 'Round', retrieved: 'retrieved', close: 'Close evidence', open: 'Open source page', show: 'Show evidence', claims: 'claims', sourceCount: 'sources', thin: 'thin evidence', note: 'AI-generated and checked against its sources. Not guaranteed correct.', coverage: 'Coverage by sub-question' },
   ar: { risks: 'المخاطر والأسئلة المفتوحة', sources: 'المصادر', hide: 'إخفاء الادعاءات غير المدعومة', evidence: 'الأدلة على', claim: 'الادعاء', verdicts: 'أحكام المدقق', round: 'الجولة', retrieved: 'تاريخ الجلب', close: 'إغلاق الأدلة', open: 'فتح صفحة المصدر', show: 'عرض الدليل', claims: 'ادعاءات', sourceCount: 'مصادر', thin: 'أدلة قليلة', note: 'أُنشئ بالذكاء الاصطناعي ودُقق مقابل مصادره، دون ضمان للصحة.', coverage: 'التغطية حسب السؤال الفرعي' },
 }
@@ -28,7 +28,7 @@ export function toMarkdown(report: ReportData): string {
   ].join('\n\n')
 }
 
-const download = (name: string, text: string) => {
+export const download = (name: string, text: string) => {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }))
   const a = Object.assign(document.createElement('a'), { href: url, download: name })
   a.click()

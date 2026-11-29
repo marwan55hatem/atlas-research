@@ -20,3 +20,4 @@ dist/
 
 # Local preview settings
 .claude/launch.json
+.playwright-mcp/

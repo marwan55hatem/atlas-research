@@ -25,3 +25,8 @@ All data goes through `frontend/src/api/client.ts`, one function per endpoint
 in section 7 of the architecture doc, so connecting the backend means
 changing that file. Components are hand-written on Radix primitives rather
 than generated with the shadcn/ui CLI.
+
+### Design concepts
+Three alternative designs live in `frontend/src/designs/` and run at
+`/designs`: Constellation, Marginalia and Assembly line. Once one is chosen it
+replaces the current screens and the others are removed.
